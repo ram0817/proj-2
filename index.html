@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Police Department · Management Information System</title>
+<meta name="claude:search" content="Police station management information system demo. Officers sign in by service number and manage personnel, attendance, leave approvals, FIR registration and an Indian laws lookup. Navy dashboard with live shared data. Similar to a government records or HRMS portal.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--navy:#0b1f4d;--navy2:#13306e;--blue:#2563eb;--bg:#eef2f9;--card:#fff;--tx:#14213d;--mut:#64748b;--ln:#e5eaf3;--in:#fff;--ok:#16a34a;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1226;--card:#111c38;--tx:#e6ecfb;--mut:#93a4c7;--ln:#223256;--in:#0d1730;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1226;--card:#111c38;--tx:#e6ecfb;--mut:#93a4c7;--ln:#223256;--in:#0d1730;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--ln);border-radius:8px;background:var(--in);color:var(--tx)}label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}.btn.alt{background:var(--ln);color:var(--tx)}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}
+#login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,var(--navy),var(--navy2));padding:16px}#login form{background:var(--card);padding:28px;border-radius:14px;width:min(380px,100%)}#login h1{margin:0;font-size:20px;color:var(--tx)}
+.err{color:var(--bad);font-size:13px;min-height:18px}#app{display:none}aside{position:fixed;inset:0 auto 0 0;width:230px;background:var(--navy);color:#fff;padding:18px 12px;display:flex;flex-direction:column;z-index:5;transition:transform .2s}
+aside h2{font-size:15px;margin:0 8px 16px}aside small{display:block;color:#9fb3e0;font-weight:400}aside nav a{display:block;padding:10px 12px;border-radius:8px;color:#dbe5ff;cursor:pointer;margin-bottom:2px}aside nav a.on,aside nav a:hover{background:var(--blue);color:#fff}
+main{margin-left:230px}header{background:linear-gradient(90deg,var(--navy),var(--navy2));color:#fff;padding:16px 22px}header h1{margin:0;font-size:19px}header span{color:#b8c8f0;font-size:13px}#menu{display:none;margin-bottom:6px}
+#view{padding:18px 22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 4px #0b1f4d1f;margin-bottom:14px}
+.stat b{font-size:28px;display:block}.stat span{color:var(--mut);font-size:13px}.two{display:grid;grid-template-columns:2fr 1fr;gap:14px}.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--ln);font-size:14px}th{color:var(--mut)}
+.bars{display:flex;gap:10px;align-items:flex-end;height:150px}.bars div{flex:1;text-align:center;font-size:11px;color:var(--mut)}.bars i{display:block;background:var(--blue);border-radius:6px 6px 0 0;margin-bottom:4px}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--ln)}.tag.approved,.tag.closed{background:#dcfce7;color:#166534}.tag.pending,.tag.registered{background:#fef3c7;color:#92400e}.tag.rejected{background:#fee2e2;color:#991b1b}.tag.under_investigation{background:#dbeafe;color:#1e40af}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:130px}#toasts{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:20;display:grid;gap:8px}#toasts div{background:var(--navy);color:#fff;padding:10px 14px;border-radius:8px}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#94a3b8;margin-right:6px}.live.on{background:#22c55e}.note{font-size:12px;color:var(--mut)}
+@media(max-width:800px){aside{transform:translateX(-100%)}aside.open{transform:none}main{margin:0}#menu{display:inline-block}.two{grid-template-columns:1fr}}
+</style></head><body>
+<div id="login"><form id="lf"><h1>Police Department</h1><div class="note">Management Information System</div>
+<label>Service number</label><input id="sn" autocomplete="username" required><label>Password</label><input id="pw" type="password" autocomplete="current-password" required>
+<p class="err" id="le"></p><button class="btn" style="width:100%">Sign in</button><p class="note">Demo accounts: TN1001 (Constable), TN1002 (Head Constable), TN1004 (Inspector), TN5001 (SP). Password: Demo@1234</p></form></div>
+<div id="app"><aside id="side"><h2>POLICE DEPARTMENT<small>Management Information System</small></h2><nav id="nav"></nav><div style="margin-top:auto;font-size:12px;color:#9fb3e0"><span class="live" id="dot"></span><span id="st">connecting…</span><br>Serve · Protect · Ensure Justice<br><a href="#" onclick="logout();return false" style="color:#fff;display:inline-block;padding:8px 0">Logout</a></div></aside>
+<main><header><button id="menu" class="btn alt" onclick="side.classList.toggle('open')">☰ Menu</button><h1 id="hello"></h1><span id="where"></span></header><div id="view"></div></main></div><div id="toasts"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db,ME,page="dashboard",D={officers:[],attendance:[],leaves:[],firs:[],laws:[]},ready={},subs=[];
+const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+function toast(m){const d=document.createElement("div");d.textContent=m;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
+// --- scope rules (client-side demo; see note) ---
+const byId=id=>D.officers.find(o=>o.id===id)||{};
+const inScope=t=>!ME?false:ME.level>=7||(ME.level>=5?t.district_id===ME.district_id:ME.level>=2?t.station_id===ME.station_id:t.id===ME.id);
+const vis=a=>a.filter(inScope);
+const visBy=(a)=>a.filter(x=>inScope(byId(x.user_id)));
+const visF=a=>a.filter(f=>ME.level>=7||(ME.level>=5?f.district_id===ME.district_id:ME.level>=2?f.station_id===ME.station_id:(f.io_id===ME.id||f.created_by===ME.id)));
+async function init(){try{db=await Promise.race([claude.use("db"),new Promise(r=>setTimeout(()=>r(null),10000))])}catch{db=null}
+ if(!db){$("#le").textContent="Database unavailable. Open this page signed in to claude.ai.";return}
+ try{const s=sessionStorage.getItem("me");if(s)ME=JSON.parse(s)}catch{}
+ for(const c of ["officers","attendance","leaves","firs","laws"])db.collection(c).onSnapshot(snap=>{const first=!ready[c];ready[c]=1;const old=D[c].length;D[c]=snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(!first&&ME&&(c==="firs"||c==="leaves")&&D[c].length>old)toast(c==="firs"?"New FIR registered":"New leave request");if(ME)render()},e=>{$("#st").textContent="db error"});
+ $("#dot").className="live on";$("#st").textContent="live";if(ME)start()}
+$("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";if(!db)return;if(!ready.officers)return $("#le").textContent="Loading data, try again…";
+ const no=$("#sn").value.trim().toUpperCase(),o=D.officers.find(x=>x.service_no===no),h=await sha("psmis:"+$("#pw").value);
+ if(!o||o.status!=="active"||o.pw!==h)return $("#le").textContent="Invalid service number or password";
+ ME={id:o.id,name:o.name,rank:o.rank,level:o.level,station_id:o.station_id??null,district_id:o.district_id??null,station:o.station||""};sessionStorage.setItem("me",JSON.stringify(ME));start()};
+function logout(){sessionStorage.removeItem("me");ME=null;$("#app").style.display="none";$("#login").style.display="grid"}
+const PAGES=[["dashboard","Dashboard"],["personnel","Personnel"],["attendance","Attendance"],["leaves","Leave Management"],["firs","FIR & Cases"],["laws","Indian Laws & Sections"]];
+function start(){$("#login").style.display="none";$("#app").style.display="block";$("#hello").textContent=`Welcome, ${ME.rank} ${ME.name}`;$("#where").textContent=ME.station||"Headquarters";
+ $("#nav").innerHTML=PAGES.map(([k,v])=>`<a data-k="${k}">${v}</a>`).join("");$("#nav").onclick=e=>{if(e.target.dataset.k){page=e.target.dataset.k;side.classList.remove("open");render()}};render()}
+const tag=s=>`<span class="tag ${esc(s)}">${esc(String(s).replace("_"," "))}</span>`;
+const tbl=(h,r)=>`<div class="wrap"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.join("")||`<tr><td colspan="${h.length}">No records</td></tr>`}</table></div>`;
+function render(){if(!ME)return;document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.k===page));
+ const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&$("#view").contains(ae)&&page!=="dashboard")return; // don't disturb typing
+ $("#view").innerHTML=V[page]();if(page==="laws")sl()}
+const V={dashboard(){const T=today(),u=vis(D.officers.filter(o=>o.status==="active")),ids=new Set(u.map(o=>o.id)),att=D.attendance.filter(a=>ids.has(a.user_id)&&a.check_in);
+ const present=att.filter(a=>a.date===T).length,lv=new Set(D.leaves.filter(l=>ids.has(l.user_id)&&l.status==="approved"&&l.from_date<=T&&l.to_date>=T).map(l=>l.user_id)).size,f=visF(D.firs);
+ const days=[...Array(7)].map((_,i)=>new Date(Date.now()+19800000-(6-i)*864e5).toISOString().slice(0,10)),cnt=days.map(d=>att.filter(a=>a.date===d).length),mx=Math.max(1,...cnt);
+ const st=[["Total Personnel",u.length],["Present Today",present],["Absent Today",Math.max(0,u.length-present-lv)],["On Leave",lv],["Pending Leaves",D.leaves.filter(l=>l.status==="pending"&&ids.has(l.user_id)).length],["Pending FIRs",f.filter(x=>x.status==="registered").length],["Active Cases",f.filter(x=>x.status!=="closed").length]];
+ return `<div class="grid">${st.map(([a,b])=>`<div class="card stat"><span>${a}</span><b>${b}</b></div>`).join("")}</div><div class="two"><div class="card"><h3>Attendance – last 7 days</h3><div class="bars">${days.map((d,i)=>`<div><i style="height:${cnt[i]/mx*110}px"></i>${cnt[i]}<br>${d.slice(5)}</div>`).join("")}</div></div>
+ <div class="card"><h3>Recent FIRs</h3>${tbl(["FIR","Status"],f.sort((a,b)=>b.created_at>a.created_at?1:-1).slice(0,5).map(x=>`<tr><td>${esc(x.fir_no)}</td><td>${tag(x.status)}</td></tr>`))}</div></div>
+ <div class="card"><button class="btn ok" onclick="act(1)">Check in</button> <button class="btn alt" onclick="act(0)">Check out</button></div>`},
+personnel(){const add=ME.level>=4?`<div class="card"><h3>Register employee</h3><form onsubmit="addP(event)" class="row"><div><label>Service no</label><input name="service_no" required></div><div><label>Name</label><input name="name" required></div><div><label>Rank</label><select name="rank">${["Constable","Head Constable","Sub-Inspector","Inspector"].filter(r=>RK[r]<ME.level).map(x=>`<option>${x}</option>`).join("")}</select></div><div><label>Password (min 8)</label><input name="password" type="password" minlength="8" required></div><button class="btn">Add</button></form><p class="err" id="pe"></p></div>`:"";
+ return add+`<div class="card">${tbl(["Service no","Name","Rank","Station","Status"],vis(D.officers).sort((a,b)=>b.level-a.level).map(x=>`<tr><td>${esc(x.service_no)}</td><td>${esc(x.name)}</td><td>${esc(x.rank)}</td><td>${esc(x.station||"—")}</td><td>${tag(x.status)}</td></tr>`))}</div>`},
+attendance(){const t=s=>s?new Date(s).toLocaleTimeString():"—";return `<div class="card"><button class="btn ok" onclick="act(1)">Check in</button> <button class="btn alt" onclick="act(0)">Check out</button></div><div class="card">${tbl(["Date","Officer","Rank","In","Out"],visBy(D.attendance).sort((a,b)=>b.date>a.date?1:-1).slice(0,100).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(byId(x.user_id).name)}</td><td>${esc(byId(x.user_id).rank)}</td><td>${t(x.check_in)}</td><td>${t(x.check_out)}</td></tr>`))}</div>`},
+leaves(){return `<div class="card"><h3>Apply for leave</h3><form onsubmit="applyL(event)" class="row"><div><label>Type</label><select name="type"><option>Casual</option><option>Earned</option><option>Medical</option><option>Other</option></select></div><div><label>From</label><input type="date" name="from_date" required></div><div><label>To</label><input type="date" name="to_date" required></div><div><label>Reason</label><input name="reason" maxlength="300"></div><button class="btn">Submit</button></form><p class="err" id="le2"></p></div>
+ <div class="card">${tbl(["Officer","Type","From","To","Status",""],visBy(D.leaves).sort((a,b)=>b.created_at>a.created_at?1:-1).map(x=>{const a=byId(x.user_id);return `<tr><td>${esc(a.rank)} ${esc(a.name)}</td><td>${esc(x.type)}</td><td>${esc(x.from_date)}</td><td>${esc(x.to_date)}</td><td>${tag(x.status)}</td><td>${x.status==="pending"&&ME.level>=3&&ME.level>a.level&&x.user_id!==ME.id?`<button class="btn ok" onclick="dec('${esc(x.id)}','approved')">Approve</button> <button class="btn bad" onclick="dec('${esc(x.id)}','rejected')">Reject</button>`:""}</td></tr>`}))}</div>`},
+firs(){const can=ME.level>=2&&ME.station_id;return (can?`<div class="card"><h3>FIR registration</h3><form onsubmit="addF(event)"><div class="row"><div><label>Complainant</label><input name="complainant" required></div><div><label>Sections (e.g. BNS 303)</label><input name="sections"></div></div><label>Incident</label><textarea name="incident" rows="3" minlength="10" required></textarea><p class="err" id="fe"></p><button class="btn">Register FIR</button></form></div>`:"")+
+ `<div class="card">${tbl(["FIR no","Complainant","Sections","Status",""],visF(D.firs).sort((a,b)=>b.created_at>a.created_at?1:-1).map(x=>`<tr><td>${esc(x.fir_no)}</td><td>${esc(x.complainant)}</td><td>${esc(x.sections)}</td><td>${tag(x.status)}</td><td>${can&&x.status!=="closed"?`<button class="btn alt" onclick="fs('${esc(x.id)}','${x.status==="registered"?"under_investigation":"closed"}')">${x.status==="registered"?"Start investigation":"Close"}</button>`:""}</td></tr>`))}</div>`},
+laws(){return `<div class="card"><div class="row"><div><label>Section or keyword</label><input id="lq" oninput="sl()"></div><div><label>Act</label><select id="la" onchange="sl()"><option value="">All</option><option>BNS</option><option>BNSS</option><option>BSA</option></select></div></div><div id="lr" style="margin-top:12px"></div><p class="note">Short paraphrases for demonstration; verify against the official text before relying on them.</p></div>`}};
+const RK={Constable:1,"Head Constable":2,"Sub-Inspector":3,Inspector:4};
+function sl(){const q=($("#lq")?.value||"").toLowerCase(),a=$("#la")?.value||"";if(!$("#lr"))return;
+ $("#lr").innerHTML=tbl(["Act","Section","Title","Summary"],D.laws.filter(l=>(!a||l.act===a)&&(`${l.section} ${l.title} ${l.summary}`.toLowerCase().includes(q))).map(x=>`<tr><td>${esc(x.act)}</td><td>${esc(x.section)}</td><td>${esc(x.title)}</td><td>${esc(x.summary)}</td></tr>`))}
+async function act(inn){const T=today(),ref=db.doc(`attendance/${ME.id}_${T}`),s=await ref.get(),d=s.exists?s.data():{user_id:ME.id,date:T};
+ if(inn){if(d.check_in)return toast("Already checked in");d.check_in=new Date().toISOString()}else{if(!d.check_in)return toast("Check in first");d.check_out=new Date().toISOString()}
+ try{await ref.set(d);toast("Saved")}catch(e){toast("Could not save: "+(e.message||e.code))}}
+const form=e=>{e.preventDefault();return Object.fromEntries(new FormData(e.target))};
+async function addP(e){const b=form(e),no=b.service_no.trim().toUpperCase();if(!/^[A-Z0-9]{4,20}$/.test(no)||b.password.length<8||RK[b.rank]>=ME.level)return $("#pe").textContent="Check the details";
+ if(D.officers.some(o=>o.service_no===no))return $("#pe").textContent="Service number exists";
+ try{await db.doc("officers/"+no).set({service_no:no,name:b.name.trim().slice(0,80),rank:b.rank,level:RK[b.rank],station_id:ME.station_id,district_id:ME.district_id,station:ME.station,status:"active",pw:await sha("psmis:"+b.password)});e.target.reset();toast("Employee added")}catch(x){$("#pe").textContent=x.message||"Not permitted"}}
+async function applyL(e){const b=form(e);if(b.to_date<b.from_date)return $("#le2").textContent="End date before start";try{await db.collection("leaves").add({user_id:ME.id,type:b.type,from_date:b.from_date,to_date:b.to_date,reason:b.reason.slice(0,300),status:"pending",created_at:new Date().toISOString()});e.target.reset()}catch(x){$("#le2").textContent=x.message||"Not permitted"}}
+async function dec(id,s){try{await db.doc("leaves/"+id).update({status:s,approver_id:ME.id})}catch(x){toast(x.message||"Not permitted")}}
+async function addF(e){const b=form(e),yr=new Date().getFullYear(),n=D.firs.filter(f=>f.station_id===ME.station_id).length+1,no=`S${ME.station_id}-${n}/${yr}`;
+ try{await db.doc("firs/"+no.replace("/","-")).set({fir_no:no,station_id:ME.station_id,district_id:ME.district_id,complainant:b.complainant.slice(0,100),incident:b.incident.slice(0,2000),sections:b.sections.slice(0,200),status:"registered",io_id:ME.id,created_by:ME.id,created_at:new Date().toISOString()});e.target.reset();toast("Registered "+no)}catch(x){$("#fe").textContent=x.message||"Not permitted"}}
+async function fs(id,s){try{await db.doc("firs/"+id).update({status:s})}catch(x){toast(x.message||"Not permitted")}}
+init();
+</script></body></html>
